@@ -80,7 +80,6 @@ group_samples = specdrum.assign_samples(audio_block_path, group_samples)
 
 for sample1 in group_samples[0:3]:
     for sample2 in group_samples[3:7]:
-        clip_count = 0
         clip_count += specdrum.detect_clips(group_samples[7][0],
                                             sample1[0],
                                             sample2[0],
