@@ -35,9 +35,11 @@ A kit is two files:
   `"  " + &7F + "1986. A Pateman & P Hennig.  "`, starting at the first byte
   of the file. `XORFile.py` uses this key.
 
-So the AmDrum needs no different audio processing to load a kit. Two things
-may make it want different processing to sound right: see
-[open questions](#open-questions).
+So a kit's audio is processed the same way for both machines, at the same
+default rate, 20275 Hz, which is also SpecDrum MX's. The original AmDrum
+program plays at about 19750 Hz, so such a kit sounds nearly half a semitone
+low in it. `--rate 19750` is there for anyone to whom that matters. Levels are
+an [open question](#open-questions).
 
 ## CDT output
 
@@ -159,6 +161,18 @@ no longer fits then: add `make-image` and keep `make-tzx` as another name for
 it. `amdrum` stays for converting a bare audio block; its README section no
 longer needs to tell the user to add headers.
 
+## MX songs and kits for AmDrum MX
+
+AmDrum MX, the CPC version of SpecDrum MX, opens the same `.MXS` song and
+`.MXK` kit files as the Spectrum version. The two machines' discs are not
+compatible, so getting a file across is this repository's job: a new command
+adds the AMSDOS header to a `.MXS` or `.MXK` file, leaving its contents as they
+are, and can put the result on a DSK. The same contents can be written to a
+CDT.
+
+These are MX's own files, so they need none of the original AmDrum's XOR, file
+types or scrambling: an unprotected binary file (type `&02`) does.
+
 ## Code
 
 | File | Holds |
@@ -205,9 +219,6 @@ reference for the pulse and CRC details.
 
 ## Open questions
 
-- **Playback rate.** `--rate` defaults to 20275 Hz, the SpecDrum's. The
-  AmDrum's rate is not known; at another rate a converted kit plays at the
-  wrong pitch. Measure it from the original program before shipping.
 - **Levels.** The tools normalise drum 1 to 63 and the others to 31, so that
   three drums can't overflow. The original AmDrum kit is louder: kick 51, snare
   45, toms 45 to 48, claps 49. The mixing loop adds three signed samples and
