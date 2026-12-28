@@ -46,5 +46,9 @@ for sample1 in group_samples[0:3]:
     for sample2 in group_samples[4:7]:
         for i, drum_name in enumerate(drum_names[1:4]):
             clip_count = 0
-            clip_count += tzx.detect_clips(group_samples[7][0], sample1[0], sample2[0], drum_names[0].strip(), drum_name.strip(), drum_names[i+4].strip())
-print("{} clips found".format(clip_count))
+            clip_count += tzx.detect_clips(group_samples[7][0],
+                                           sample1[0], sample2[0],
+                                           drum_names[0].strip(),
+                                           drum_name.strip(),
+                                           drum_names[i+4].strip())
+print(f"{clip_count} clips found")
