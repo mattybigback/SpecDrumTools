@@ -1,34 +1,18 @@
 """ Checks SpecDrum audio blocks for clipping (integer overflow) """
 import sys
 from argparse import ArgumentParser
-from lib import libtzxtools as tzx
+from lib import specdrum
 
 
-group1Sample1 = bytearray()
-group2Sample1 = bytearray()
-group2Sample2 = bytearray()
-group2Sample3 = bytearray()
-group3Sample1 = bytearray()
-group3Sample2 = bytearray()
-group3Sample3 = bytearray()
-group3Sample4 = bytearray()
-group_samples = [[group2Sample1, 3072],
-                 [group2Sample2, 3072],
-                 [group2Sample3, 3072],
-                 [group3Sample1, 2048],
-                 [group3Sample2, 2048],
-                 [group3Sample3, 3072],
-                 [group3Sample4, 3072],
-                 [group1Sample1, 2048]]
-
-drum_names = ["group1Sample1",
-              "group2Sample1",
-              "group2Sample2",
-              "group2Sample3",
-              "group3Sample1",
-              "group3Sample2",
-              "group3Sample3",
-              "group3Sample4"]
+# [samples, length, drum name], in the order the drums are stored in the audio block
+group_samples = [[bytearray(), 3072, "Drum 2"],
+                 [bytearray(), 3072, "Drum 3"],
+                 [bytearray(), 3072, "Drum 4"],
+                 [bytearray(), 2048, "Drum 5"],
+                 [bytearray(), 2048, "Drum 6"],
+                 [bytearray(), 3072, "Drum 7"],
+                 [bytearray(), 3072, "Drum 8"],
+                 [bytearray(), 2048, "Drum 1"]]
 
 parser = ArgumentParser()
 parser.add_argument("fileName", help="Open specified file")
@@ -39,16 +23,14 @@ if audio_block_path is None:
     print("No input file specified. Please specify a file")
     sys.exit()
 
-tzx.verify_file(audio_block_path, "audio")
-group_samples = tzx.assign_samples(audio_block_path, group_samples)
+specdrum.verify_file(audio_block_path, "audio")
+group_samples = specdrum.assign_samples(audio_block_path, group_samples)
 
-for sample1 in group_samples[0:3]:
-    for sample2 in group_samples[4:7]:
-        for i, drum_name in enumerate(drum_names[1:4]):
-            clip_count = 0
-            clip_count += tzx.detect_clips(group_samples[7][0],
-                                           sample1[0], sample2[0],
-                                           drum_names[0].strip(),
-                                           drum_name.strip(),
-                                           drum_names[i+4].strip())
+# A mix is at most drum 1, one of drums 2-4 and one of drums 5-8
+drum1_samples, _, drum1_name = group_samples[7]
+clip_count = 0
+for samples2, _, name2 in group_samples[0:3]:
+    for samples3, _, name3 in group_samples[3:7]:
+        clip_count += specdrum.detect_clips(drum1_samples, samples2, samples3,
+                                       drum1_name, name2, name3)
 print(f"{clip_count} clips found")
