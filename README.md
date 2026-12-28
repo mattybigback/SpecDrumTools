@@ -15,6 +15,27 @@ Tools for making custom kits for the Cheetah SpecDrum.
 
 Processed audio is headerless 8-bit signed mono, in files ending `.raw`.
 
+## Downloads
+
+The [releases](https://github.com/mattybigback/SpecDrumTools/releases/) page has builds for Windows and Linux that don't need Python. The Linux build needs glibc 2.39 or newer, as in Ubuntu 24.04. Unpack the archive: it holds one program, `specdrum-tools`, and the licences. Run the program with a command; the options are the same as the scripts'.
+
+| Command | Script |
+|---|---|
+| `build-kit` | `build_kit.py` |
+| `process-kit` | `process_kit.py` |
+| `process-audio` | `audio_processor.py` |
+| `make-names` | `make_drum_names.py` |
+| `make-tzx` | `tzx_builder.py` |
+| `check-clips` | `clip_detector.py` |
+| `amdrum` | `XORFile.py` |
+
+To build the archive for your own system:
+
+```
+ pip install -r requirements.txt pyinstaller
+ python release/build.py
+```
+
 ## Setup
 
 ```
@@ -122,8 +143,6 @@ The output is `kit.tzx` in the working directory by default.
 - **Name file:** a text file with one line for each drum name. Names are capitalised and padded to the correct length, and non-alphanumeric characters are removed.
 - **Audio file:** exactly 21504 samples, 8-bit signed, with no header.
 
-A single file EXE is available on the [releases](https://github.com/mattybigback/SpecDrumTools/releases/) page.
-
 ## Check for clipping
 
 ```
@@ -139,3 +158,7 @@ The SpecDrum software mixes drums by adding their samples, so drums that are too
 ```
 
 The AmDrum software XORs its audio with a text string. This applies that to a SpecDrum audio block. To import the result, add AMSDOS headers to both the header block and the audio block.
+
+## Licence
+
+[GNU General Public License, version 3](LICENSE). The released programs include third-party libraries under their own licences, listed in [release/THIRD-PARTY-NOTICES.txt](release/THIRD-PARTY-NOTICES.txt).

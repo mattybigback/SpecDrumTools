@@ -1,5 +1,5 @@
 """ Builds a SpecDrum kit TZX from a folder of drum recordings """
-import subprocess
+import runpy
 import sys
 import tempfile
 from argparse import ArgumentParser
@@ -10,8 +10,6 @@ import soundfile as sf
 import audio_processor
 import make_drum_names
 import process_kit
-
-TZX_BUILDER = Path(__file__).with_name("tzx_builder.py")
 
 
 def main():
@@ -40,15 +38,12 @@ def main():
                                     **audio_processor.conversion_settings_from(args))
             make_drum_names.write_name_file(name_path, make_drum_names.drum_names(drum_paths))
 
-            # Flushed so this program's output stays ahead of the builder's
-            sys.stdout.flush()
-            result = subprocess.run([sys.executable, str(TZX_BUILDER), str(name_path),
-                                     str(Path(work_dir) / f"{kit_name}.raw"),
-                                     "-o", str(tzx_path)],
-                                    check=False)
+            # Run in this process: a packaged program has no Python to start another with
+            sys.argv = ["tzx_builder", str(name_path),
+                        str(Path(work_dir) / f"{kit_name}.raw"), "-o", str(tzx_path)]
+            runpy.run_module("tzx_builder", run_name="__main__")
     except (OSError, ValueError, sf.SoundFileError) as error:
         sys.exit(f"Error: {error}")
-    sys.exit(result.returncode)
 
 
 if __name__ == "__main__":
