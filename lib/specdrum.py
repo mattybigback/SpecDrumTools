@@ -50,6 +50,31 @@ def format_drum_names(name, idx):
         print("{}Drum {} name is blank, replacing name with slot number ({}){}".format(Fore.YELLOW, idx, name.strip(), Style.RESET_ALL))
     return name
 
+def split_drum_file_name(file_path):
+    """
+    Returns (drum name, drum number) for a file called <drum name>_<1 to 8>,
+    such as Kick_01.wav, or None for any other name.
+    """
+    stem = os.path.splitext(os.path.basename(file_path))[0]
+    match = re.fullmatch(r"(.+)_0?([1-8])", stem)
+    return (match[1], int(match[2])) if match else None
+
+def find_drum_files(directory, extensions):
+    """Returns {drum number: file path} for the drum files in 'directory'."""
+    drum_paths = {}
+    for file_name in sorted(os.listdir(directory)):
+        path = os.path.join(directory, file_name)
+        drum = split_drum_file_name(file_name)
+        extension = os.path.splitext(file_name)[1].lower()
+        if not drum or extension not in extensions or not os.path.isfile(path):
+            continue
+        drum_number = drum[1]
+        if drum_number in drum_paths:
+            raise ValueError(f"Two files for drum {drum_number}: "
+                             f"{os.path.basename(drum_paths[drum_number])} and {file_name}")
+        drum_paths[drum_number] = path
+    return drum_paths
+
 def calculate_length(block):
     print("Calculating block length", end='')
     print ("{} {}{}".format(Fore.YELLOW, len(block), Style.RESET_ALL))
