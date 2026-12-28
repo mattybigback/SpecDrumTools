@@ -48,17 +48,30 @@ def filter_band(samples, sample_rate, highpass_hz=None, lowpass_hz=None,
     return samples
 
 
+def resample(samples, source_sr, target_sr, antialias=True):
+    """
+    Changes the sample rate. Without 'antialias', each output sample is the
+    latest source sample at that time: nothing is filtered, so content above half
+    the target rate folds back into the audible range.
+    """
+    if antialias:
+        return librosa.resample(samples, orig_sr=source_sr, target_sr=target_sr)
+    length = -(-len(samples) * target_sr // source_sr)  # rounded up
+    return samples[np.arange(length) * source_sr // target_sr]
+
+
 def convert_audio(input_path, target_sr=SAMPLE_RATE, start_sample=0,
                   clip_length=DEFAULT_CLIP_LENGTH, fade_out_samples=DEFAULT_FADE_LENGTH,
-                  peak=FULL_SCALE_PEAK, **filter_settings):
+                  peak=FULL_SCALE_PEAK, antialias=True, **filter_settings):
     """
     1) Loads audio from 'input_path'.
     2) Mixes down to mono.
     3) Applies the optional band limits (see filter_band for 'filter_settings').
-    4) Resamples to 'target_sr'.
-    5) Trims/pads to 'clip_length' samples, starting at 'start_sample'.
-    6) Converts to 8-bit signed samples, normalised so the loudest is 'peak'.
-    7) Applies a logarithmic fade-out of 'fade_out_samples' at the end.
+    4) Resamples to 'target_sr' (see resample for 'antialias').
+    5) Removes any DC offset, taken as the average of the whole recording.
+    6) Trims/pads to 'clip_length' samples, starting at 'start_sample'.
+    7) Converts to 8-bit signed samples, normalised so the loudest is 'peak'.
+    8) Applies a logarithmic fade-out of 'fade_out_samples' at the end.
 
     Returns the samples as bytes.
     """
@@ -73,7 +86,9 @@ def convert_audio(input_path, target_sr=SAMPLE_RATE, start_sample=0,
 
     data, source_sr = sf.read(input_path, always_2d=True)
     mono = filter_band(data.mean(axis=1), source_sr, **filter_settings)
-    resampled = librosa.resample(mono, orig_sr=source_sr, target_sr=target_sr)
+    resampled = resample(mono, source_sr, target_sr, antialias)
+
+    resampled = resampled - np.mean(resampled)
 
     clip = resampled[start_sample : start_sample + clip_length]
     clip = np.pad(clip, (0, clip_length - len(clip)))
@@ -107,6 +122,8 @@ def add_conversion_arguments(parser):
                         help="Fade-out length in samples (default %(default)s)")
     parser.add_argument("--rate", type=int, default=SAMPLE_RATE,
                         help="Output sample rate in Hz (default %(default)s)")
+    parser.add_argument("--no-antialias", dest="antialias", action="store_false",
+                        help="Resample without band limiting, letting high frequencies alias")
     parser.add_argument("--highpass", type=float, metavar="HZ",
                         help="Remove content below this frequency")
     parser.add_argument("--lowpass", type=float, metavar="HZ",
@@ -122,6 +139,7 @@ def conversion_settings_from(args):
     """The convert_audio arguments for the options of add_conversion_arguments."""
     return {"target_sr": args.rate,
             "fade_out_samples": args.fade,
+            "antialias": args.antialias,
             "highpass_hz": args.highpass,
             "lowpass_hz": args.lowpass,
             "highpass_slope": args.highpass_slope,

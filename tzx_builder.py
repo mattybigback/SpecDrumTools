@@ -1,5 +1,6 @@
 """ Builds SpecDrum TZX files from a list of drum names and an audio block"""
 import struct
+import sys
 from argparse import ArgumentParser
 from lib import specdrum
 
@@ -111,6 +112,6 @@ try:
         print("Writing audio block data")
         file.write(audio_block_data)
         print(f"TZX file successfully written to {output_file_name}")
-except:
-    print("Output file {output_file_name} could not be written. "
-          "Check that it is not read only and that you have the neccesary file/folder permissions")
+except OSError:
+    sys.exit(f"Output file {output_file_name} could not be written. "
+             "Check that it is not read only and that you have the necessary file/folder permissions")
