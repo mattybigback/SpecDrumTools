@@ -1,38 +1,32 @@
 SpecDrum Tools is licensed under the GNU General Public License, version 3: see
 LICENSE. Its source is at https://github.com/mattybigback/SpecDrumTools
 
-It includes the third-party software below, each under its own licence. Those
-licence texts are in the licenses folder.
+It includes the third-party software below, each under its own licence. The
+licences that came with each package are in the licenses folder.
 
 Python packages: each has its own folder in licenses, named after the package
-and its version. Source code for that version is at
-https://pypi.org/project/<name>/<version>/#files
+and its version. Its source is at https://pypi.org/project/<name>/<version>/
 
-Python itself: CPython.txt and CPython-incorporated-software.rst
+Python itself: CPython.txt
 Source: https://www.python.org/downloads/source/
 
-Libraries under the GNU LGPL. They are packed into the specdrum-tools program.
-To use your own build of one of these libraries, install it in
-place of the packaged one and rebuild the program, as described below.
+Libraries under the GNU LGPL, packed into the specdrum-tools program:
 
-  libsndfile, LGPL 2.1: libsndfile.txt
+  libsndfile, LGPL 2.1, in the soundfile package
       https://github.com/libsndfile/libsndfile
-  mpg123, LGPL 2.1, part of libsndfile: mpg123.txt
-      https://www.mpg123.de/
-  LAME, LGPL 2.0, part of libsndfile: LAME.txt
-      https://lame.sourceforge.io/
-  libsoxr, LGPL 2.1, part of the soxr package: see soxr's folder
+  mpg123, LGPL 2.1, and LAME, LGPL 2.0, part of libsndfile
+      https://www.mpg123.de/ and https://lame.sourceforge.io/
+  libsoxr, LGPL 2.1, in the soxr package
       https://github.com/dofuuz/python-soxr
 
-To rebuild: get the source of this release, then run
+libsndfile's other codecs are listed in licensing/license_notes.md in
+soundfile's folder.
+
+To use your own build of one of these libraries, get the source of this release,
+install its packages, replace the library and rebuild the program:
 
   pip install -r requirements.txt pyinstaller
   python release/build.py
 
-soundfile loads libsndfile from its _soundfile_data folder, so replace the
-file there before building. To change libsoxr, install your own build of the
-soxr package.
-
-Other libraries inside the packages: FLAC (FLAC.txt), Ogg (ogg.txt), Vorbis
-(vorbis.txt), Opus (opus.txt), XZ Utils (xz.txt, xz-0BSD.txt) and bzip2
-(bzip2.txt).
+soundfile loads libsndfile from its _soundfile_data folder, so replace the file
+there. To change libsoxr, install your own build of the soxr package.
