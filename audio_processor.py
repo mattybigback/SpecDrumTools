@@ -6,7 +6,7 @@ import numpy as np
 import soundfile as sf
 import soxr
 
-SAMPLE_RATE = 20276         # Hz: the original SpecDrum program's rate on a 48K Spectrum
+SAMPLE_RATE = 20275         # Hz: the original SpecDrum program's rate on a 48K Spectrum
 DEFAULT_CLIP_LENGTH = 2048  # samples at the target rate
 DEFAULT_FADE_LENGTH = 20    # samples at the target rate
 FULL_SCALE_PEAK = 127

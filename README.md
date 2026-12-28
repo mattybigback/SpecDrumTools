@@ -97,7 +97,7 @@ These work with `build-kit`, `process-kit` and `process-audio`. Each recording i
 
 | Option | Meaning | Default |
 |---|---|---|
-| `--rate HZ` | Output sample rate. The default is the rate the original program and SpecDrum MX both play at on a 48K | 20276 |
+| `--rate HZ` | Output sample rate. The default is the rate the original program and SpecDrum MX both play at on a 48K | 20275 |
 | `--fade SAMPLES` | Length of the logarithmic fade-out | 20 |
 | `--no-antialias` | Resample without band limiting, so content above half the output rate aliases | anti-aliasing on |
 | `--highpass HZ` | Remove content below this frequency | off |
