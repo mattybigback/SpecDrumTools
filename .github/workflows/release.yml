@@ -1,0 +1,48 @@
+name: Build binaries
+
+on:
+  release:
+    types: [published]   # publishing a release attaches the archives to it
+  workflow_dispatch:     # manual test build: the archives are on the run's page
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - ubuntu-24.04     # the program needs this release's glibc, or a newer one
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt pyinstaller==6.22.3
+      - run: python release/build.py
+      - name: Check the built program
+        run: |
+          mkdir "$RUNNER_TEMP/SMOKE"
+          python -c "import sys, numpy, soundfile; soundfile.write(sys.argv[1], numpy.sin(numpy.arange(4410) / 10), 44100)" "$RUNNER_TEMP/SMOKE/kick_1.wav"
+          dist/specdrum-tools/specdrum-tools build-kit "$RUNNER_TEMP/SMOKE" -o "$RUNNER_TEMP/smoke.tzx"
+          test -s "$RUNNER_TEMP/smoke.tzx"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+      - if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          shopt -s nullglob    # each system makes one of the two kinds
+          gh release upload "$TAG" dist/*.zip dist/*.tar.gz

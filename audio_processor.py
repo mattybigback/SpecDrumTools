@@ -2,10 +2,9 @@
 import sys
 from argparse import ArgumentParser
 
-import librosa
 import numpy as np
 import soundfile as sf
-from scipy import signal
+import soxr
 
 SAMPLE_RATE = 20276         # Hz: the original SpecDrum program's rate on a 48K Spectrum
 DEFAULT_CLIP_LENGTH = 2048  # samples at the target rate
@@ -13,6 +12,43 @@ DEFAULT_FADE_LENGTH = 20    # samples at the target rate
 FULL_SCALE_PEAK = 127
 FILTER_SLOPES = (6, 12, 24) # dB per octave
 DEFAULT_FILTER_SLOPE = 12
+
+
+def butterworth_sections(filter_type, order, cutoff_hz, sample_rate):
+    """
+    A Butterworth "highpass" or "lowpass" filter as a list of sections to run one
+    after another, each (b0, b1, b2, a1, a2). Made from the analogue filter with
+    the bilinear transform, pre-warped so that the cutoff stays where it was asked for.
+    """
+    warped = np.tan(np.pi * cutoff_hz / sample_rate)
+    sections = []
+    # One second-order section for each pair of poles
+    for pair in range(order // 2):
+        damping = 2 * np.sin(np.pi * (2 * pair + 1) / (2 * order))
+        scale = 1 + damping * warped + warped**2
+        b0, b1 = ((1, -2) if filter_type == "highpass" else (warped**2, 2 * warped**2))
+        sections.append((b0 / scale, b1 / scale, b0 / scale,
+                         2 * (warped**2 - 1) / scale, (1 - damping * warped + warped**2) / scale))
+    # An odd order has one pole left over
+    if order % 2:
+        scale = 1 + warped
+        b0, b1 = ((1, -1) if filter_type == "highpass" else (warped, warped))
+        sections.append((b0 / scale, b1 / scale, 0.0, (warped - 1) / scale, 0.0))
+    return sections
+
+
+def run_sections(sections, samples):
+    """Filters 'samples' through each section in turn, starting from silence."""
+    values = samples.tolist()   # plain floats are much faster to loop over
+    for section in sections:
+        b0, b1, b2, a1, a2 = map(float, section)
+        state1 = state2 = 0.0
+        for index, value in enumerate(values):
+            output = b0 * value + state1
+            state1 = b1 * value - a1 * output + state2
+            state2 = b2 * value - a2 * output
+            values[index] = output
+    return np.array(values)
 
 
 def filter_band(samples, sample_rate, highpass_hz=None, lowpass_hz=None,
@@ -42,9 +78,8 @@ def filter_band(samples, sample_rate, highpass_hz=None, lowpass_hz=None,
                                           ("lowpass", lowpass_hz, lowpass_slope)):
         if cutoff_hz is not None:
             # Each filter order adds 6 dB per octave
-            sections = signal.butter(slope // 6, cutoff_hz, btype=filter_type,
-                                     fs=sample_rate, output="sos")
-            samples = signal.sosfilt(sections, samples)
+            sections = butterworth_sections(filter_type, slope // 6, cutoff_hz, sample_rate)
+            samples = run_sections(sections, samples)
     return samples
 
 
@@ -54,9 +89,10 @@ def resample(samples, source_sr, target_sr, antialias=True):
     latest source sample at that time: nothing is filtered, so content above half
     the target rate folds back into the audible range.
     """
-    if antialias:
-        return librosa.resample(samples, orig_sr=source_sr, target_sr=target_sr)
     length = -(-len(samples) * target_sr // source_sr)  # rounded up
+    if antialias:
+        resampled = soxr.resample(samples, source_sr, target_sr, quality="HQ")[:length]
+        return np.pad(resampled, (0, length - len(resampled)))
     return samples[np.arange(length) * source_sr // target_sr]
 
 
