@@ -8,7 +8,9 @@ it. This plan adds finished output for the Cheetah AmDrum on the Amstrad CPC:
 - **Extended DSK**, the usual disc image of CPC emulators, and of the floppy
   emulators fitted to real CPCs.
 
-Nothing here is built yet.
+Of this, `add-to-disc` is built: [MX's own files](#mx-songs-and-kits-for-amdrum-mx)
+on a DSK, with the image and AMSDOS header code in `lib/cpc_disc.py`. The
+original AmDrum's kits, and CDT, are not.
 
 ## The AmDrum kit
 
@@ -165,10 +167,10 @@ longer needs to tell the user to add headers.
 
 AmDrum MX, the CPC version of SpecDrum MX, opens the same `.MXS` song and
 `.MXK` kit files as the Spectrum version. The two machines' discs are not
-compatible, so getting a file across is this repository's job: a new command
-adds the AMSDOS header to a `.MXS` or `.MXK` file, leaving its contents as they
-are, and can put the result on a DSK. The same contents can be written to a
-CDT.
+compatible, so getting a file across is this repository's job: `add-to-disc`
+adds the AMSDOS header to a `.MXS`, `.MXK` or `.MXD` file, leaving its contents
+as they are, and puts the result on a DSK. `extract-songs` makes `.MXS` files
+from TZX tapes. The same contents could be written to a CDT.
 
 These are MX's own files, so they need none of the original AmDrum's XOR, file
 types or scrambling: an unprotected binary file (type `&02`) does.
@@ -181,7 +183,7 @@ types or scrambling: an unprotected binary file (type `&02`) does.
 | `lib/tzx.py` | TZX blocks, and the SpecDrum tape |
 | `lib/amdrum.py` | the XOR key, and the two files of a kit with their types and addresses |
 | `lib/cpc_tape.py` | CPC tape records, to CDT |
-| `lib/cpc_disc.py` | AMSDOS headers and Extended DSK |
+| `lib/cpc_disc.py` | AMSDOS headers and DSK (built; needs protected files) |
 
 `tzx_builder.py` does its work at module level, and `build_kit.py` runs it by
 changing `sys.argv`. Move that work into functions first, keeping the TZX

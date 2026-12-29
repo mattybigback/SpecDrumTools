@@ -3,12 +3,14 @@ import runpy
 import sys
 
 # Command: (module it runs, what it does)
-COMMANDS = {"build-kit": ("build_kit", "Build a kit tape from drum recordings"),
+COMMANDS = {"build-kit": ("build_kit", "Build a kit tape or .MXK from drum recordings"),
             "process-kit": ("process_kit", "Process drum recordings without making a tape"),
             "process-audio": ("audio_processor", "Process one recording"),
             "make-names": ("make_drum_names", "Make a drum name file"),
             "make-tzx": ("tzx_builder", "Make a tape from raw audio"),
             "check-clips": ("clip_detector", "Check an audio block for clipping"),
+            "extract-songs": ("extract_songs", "Save the songs on a tape as .MXS files"),
+            "add-to-disc": ("add_to_disc", "Add songs, kits and drums to an Amstrad disc image"),
             "amdrum": ("XORFile", "Convert an audio block for the AmDrum")}
 
 

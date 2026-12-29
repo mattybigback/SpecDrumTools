@@ -1,17 +1,19 @@
 # SpecDrum Tools
 Tools for making custom kits for the Cheetah SpecDrum.
 
-**To turn eight recordings into a tape file, use `build-kit`.** It does the whole job. The other commands each do one part of it, or a separate task.
+**To turn eight recordings into a kit, use `build-kit`.** It does the whole job. The other commands each do one part of it, or a separate task.
 
 | I want to... | Command | Processes audio? | What you get |
 |---|---|---|---|
-| Make a tape from recordings | [`build-kit`](#make-a-kit) | yes | a `.tzx` |
+| Make a kit from recordings | [`build-kit`](#make-a-kit) | yes | a `.tzx`, or an `.MXK` with `--mxk` |
 | Process recordings without making a tape | [`process-kit`](#process-without-making-a-tape) | yes, the same as `build-kit` | the audio block and the processed drums |
 | Process a single recording | [`process-audio`](#process-one-recording) | yes | one processed sample |
 | Make a name file from processed samples | [`make-names`](#make-a-name-file) | no | `names.txt` |
 | Make a tape from a name file and an audio block | [`make-tzx`](#make-a-tape-from-raw-audio) | no | a `.tzx` |
 | Check an audio block for clipping | [`check-clips`](#check-for-clipping) | no | a report |
 | Convert an audio block for the AmDrum | [`amdrum`](#convert-for-the-amdrum) | no | a converted audio block |
+| Get the songs off a tape | [`extract-songs`](#get-songs-off-a-tape) | no | an `.MXS` for each song |
+| Put songs on an Amstrad disc | [`add-to-disc`](#put-files-on-an-amstrad-disc) | no | a `.dsk` |
 
 Processed audio is headerless 8-bit signed mono, in files ending `.raw`.
 
@@ -49,10 +51,12 @@ This page writes commands as `specdrum-tools <command>`. What you type depends o
 The drum names on the tape come from the file names: `Kick_01.wav` becomes `KICK`.
 
 ```
- specdrum-tools build-kit [input_dir] [-o OUTPUT_FILE] [--trim DRUM=DB] [processing options]
+ specdrum-tools build-kit [input_dir] [-o OUTPUT_FILE] [--mxk] [--trim DRUM=DB] [processing options]
 ```
 
 A folder holds one kit, and takes its name from the folder. The only output is the tape, `output_samples/<folder name>/<folder name>.tzx` unless `-o` says otherwise. For the `.raw` files, use `process-kit`. A drum with no recording is silent. See [drum trim](#drum-trim) and [processing options](#processing-options).
+
+**For SpecDrum MX's SD card page, or AmDrum MX,** add `--mxk`. The output is then an `.MXK` kit file instead of a tape: `output_samples/<folder name>/<folder name>.MXK`, unless `-o` says otherwise. The audio is the same as on the tape. [`add-to-disc`](#put-files-on-an-amstrad-disc) puts it on an Amstrad disc.
 
 ## Process without making a tape
 
@@ -151,6 +155,40 @@ The SpecDrum software mixes drums by adding their samples, so drums that are too
 ```
 
 The AmDrum software XORs its audio with a text string. This applies that to a SpecDrum audio block. To import the result, add AMSDOS headers to both the header block and the audio block.
+
+## Get songs off a tape
+
+```
+ specdrum-tools extract-songs tape.tzx [more.tzx ...] [-o OUTPUT_DIR] [--replace]
+```
+
+Saves each song on a TZX tape as an `.MXS` file, the song file SpecDrum MX and AmDrum MX open. The tape can be from SpecDrum MX or the original SpecDrum program, and can hold several songs.
+
+- **Names:** a tape's only song is named after the tape, so `hiphop92.tzx` gives `HIPHOP92.MXS`. Several songs are named by the names inside them. Names are cut to 8 letters, digits and hyphens, for Amstrad discs.
+- A song that is on the tape twice is saved once.
+- A damaged song is reported and not saved.
+- Files already there are kept, unless you use `--replace`.
+
+## Put files on an Amstrad disc
+
+```
+ specdrum-tools add-to-disc disc.dsk SONG.MXS [more files ...] [--create] [--replace]
+```
+
+Adds `.MXS` songs, `.MXK` kits and `.MXD` drums to a disc image for AmDrum MX, each with the AMSDOS header it needs. To go from a tape to a new disc:
+
+```
+ specdrum-tools extract-songs jungle.tzx
+ specdrum-tools add-to-disc songs.dsk JUNGLE.MXS --create
+```
+
+- `--create` makes a blank disc image first. Without it, the image must exist.
+- `--replace` replaces files of the same name on the disc. Without it, they stop the command.
+- If any file can't be added, the disc image isn't changed.
+- The image can be a standard or extended DSK in AMSDOS's DATA or SYSTEM format. On a two-sided image, files go on the first side.
+- AmDrum MX loads songs of up to 2048 bytes. Longer ones are added with a warning.
+
+Eject the disc image from your emulator before adding to it.
 
 ## Build the program
 
