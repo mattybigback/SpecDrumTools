@@ -6,19 +6,13 @@ from pathlib import Path
 import soundfile as sf
 
 import audio_processor
-from lib import specdrum
+from lib import mx_files, specdrum
 
 # (drum number, length, peak) in the order the drums are stored in the audio block.
 # A mix is at most drum 1, one of drums 2-4 and one of drums 5-8, so these peaks
 # add up to no more than 125 and can't overflow the SpecDrum's 8-bit mixing.
-BLOCK_LAYOUT = ((2, 3072, 31),
-                (3, 3072, 31),
-                (4, 3072, 31),
-                (5, 2048, 31),
-                (6, 2048, 31),
-                (7, 3072, 31),
-                (8, 3072, 31),
-                (1, 2048, 63))
+BLOCK_LAYOUT = tuple((number, mx_files.VOICE_SAMPLE_BYTES[mx_files.VOICE_GROUPS[number - 1]],
+                      63 if number == 1 else 31) for number in mx_files.KIT_VOICE_ORDER)
 
 # dB, by drum number. Hi-hats sound much louder than their peaks suggest: their
 # energy is where hearing is most sensitive

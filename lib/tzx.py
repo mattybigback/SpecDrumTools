@@ -1,15 +1,21 @@
-"""Reads the data blocks of a TZX tape image."""
+"""TZX container blocks shared by Spectrum TZX and Amstrad CDT images."""
+import struct
 from functools import reduce
 from operator import xor
 from typing import NamedTuple
 
 SIGNATURE = b"ZXTape!\x1a"
 HEADER_BYTES = 10
+SPECTRUM_HEADER = SIGNATURE + b"\x01\x0d"
+CPC_HEADER = SIGNATURE + b"\x01\x14"
+STANDARD_SPEED = 0x10
+TURBO_SPEED = 0x11
+PAUSE = 0x20
 
 # Blocks that hold a byte string: {ID: (offset of its length, bytes in that
 # length, offset of the string)}, from the byte after the ID
-DATA_BLOCKS = {0x10: (2, 2, 4),         # standard speed
-               0x11: (15, 3, 18),       # turbo speed
+DATA_BLOCKS = {STANDARD_SPEED: (2, 2, 4),
+               TURBO_SPEED: (15, 3, 18),
                0x14: (7, 3, 10)}        # pure data
 
 # The rest: {ID: (offset of the length, bytes in it, bytes for each one
@@ -45,11 +51,12 @@ class TapeBlock(NamedTuple):
     intact: bool
 
 
-def read_blocks(data):
-    """The TapeBlocks of a TZX file's contents, in order."""
+def data_blocks(data):
+    """Yield (block ID, recorded bytes) from a TZX container, in order."""
     if data[:len(SIGNATURE)] != SIGNATURE:
         raise ValueError("not a TZX file")
-    blocks = []
+    if len(data) < HEADER_BYTES:
+        raise ValueError("the TZX file is cut short")
     position = HEADER_BYTES
     while position < len(data):
         block_id = data[position]
@@ -65,9 +72,9 @@ def read_blocks(data):
             length_offset, length_size, data_offset = DATA_BLOCKS[block_id]
             start = position + data_offset
             position = start + number(length_offset, length_size)
-            raw = data[start:position]
-            if position <= len(data) and len(raw) >= 2:
-                blocks.append(TapeBlock(raw[0], raw[1:-1], reduce(xor, raw) == 0))
+            if position > len(data):
+                raise ValueError("the TZX file is cut short")
+            yield block_id, data[start:position]
         elif block_id in OTHER_BLOCKS:
             size = OTHER_BLOCKS[block_id]
             if isinstance(size, tuple):
@@ -78,4 +85,16 @@ def read_blocks(data):
             raise ValueError(f"unknown TZX block &{block_id:02X}")
         if position > len(data):
             raise ValueError("the TZX file is cut short")
-    return blocks
+
+
+def read_blocks(data):
+    """The Spectrum ROM data blocks of a TZX, with their checksum status."""
+    return [TapeBlock(raw[0], raw[1:-1], reduce(xor, raw) == 0)
+            for _, raw in data_blocks(data) if len(raw) >= 2]
+
+
+def spectrum_block(flag, contents, pause_ms=1000):
+    """A standard-speed TZX block with a Spectrum flag and byte checksum."""
+    recorded = bytes([flag]) + contents
+    recorded += bytes([reduce(xor, recorded)])
+    return struct.pack("<BHH", STANDARD_SPEED, pause_ms, len(recorded)) + recorded

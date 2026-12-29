@@ -54,6 +54,19 @@ def amsdos_binary(name, contents):
     return bytes(header) + contents
 
 
+def amsdos_payload(contents):
+    """Read an unprotected binary's exact payload, without CP/M record padding."""
+    header = contents[:AMSDOS_HEADER_BYTES]
+    if (len(header) != AMSDOS_HEADER_BYTES or header[18] != BINARY_FILE_TYPE
+            or sum(header[:67]) != int.from_bytes(header[67:69], "little")):
+        raise DiscError("invalid AMSDOS binary header")
+    length = int.from_bytes(header[64:67], "little")
+    end = AMSDOS_HEADER_BYTES + length
+    if not 0 <= len(contents) - end < RECORD_BYTES:
+        raise DiscError("AMSDOS file length does not match the disc records")
+    return contents[AMSDOS_HEADER_BYTES:end]
+
+
 def blank_image():
     """An empty extended image in the DATA format."""
     track_bytes = TRACK_HEADER_BYTES + SECTORS_A_TRACK * SECTOR_BYTES
@@ -115,7 +128,7 @@ class Disc:
         image = self.image
         if size == 0:
             raise DiscError(f"track {track} is not formatted")
-        if position + size > len(image):
+        if size < TRACK_HEADER_BYTES or position + size > len(image):
             raise DiscError("the disc image is cut short")
         if not image[position:].startswith(TRACK_SIGNATURE):
             raise DiscError(f"track {track} of the disc image is damaged")
@@ -186,18 +199,38 @@ class Disc:
     def has_file(self, name):
         return bool(self._file_entries(self._read_directory(), name))
 
+    def file_names(self):
+        """User 0's filenames, once per file even if it spans several extents."""
+        names = set()
+        for entry in self._entries(self._read_directory()).values():
+            if entry.user == 0:
+                stem = entry.name_field[:8].decode("ascii").rstrip()
+                extension = entry.name_field[8:].decode("ascii").rstrip()
+                names.add(f"{stem}.{extension}" if extension else stem)
+        return sorted(names)
+
     def read_file(self, name):
         """A file's bytes, whole 128-byte records, its AMSDOS header included."""
         directory = self._read_directory()
         offsets = self._file_entries(directory, name)
         if not offsets:
             raise DiscError(f"{name} is not on the disc")
-        contents = b""
-        for offset in sorted(offsets, key=lambda offset: directory[offset + 12]):
-            blocks = self._entries(directory)[offset].blocks
+        contents = bytearray()
+        entries = self._entries(directory)
+        used_blocks = set()
+        for extent, offset in enumerate(sorted(offsets, key=lambda offset: directory[offset + 12])):
+            blocks = entries[offset].blocks
+            records = directory[offset + 15]
+            wanted_blocks = (records * RECORD_BYTES + BLOCK_BYTES - 1) // BLOCK_BYTES
+            if (directory[offset + 12] != extent or records > RECORDS_AN_ENTRY
+                    or len(blocks) != wanted_blocks or len(set(blocks)) != len(blocks)
+                    or used_blocks.intersection(blocks)
+                    or any(not DIRECTORY_BLOCKS <= block < self._block_count for block in blocks)):
+                raise DiscError(f"{name}: invalid disc directory extent")
+            used_blocks.update(blocks)
             data = b"".join(self._read_block(block) for block in blocks)
-            contents += data[:directory[offset + 15] * RECORD_BYTES]
-        return contents
+            contents += data[:records * RECORD_BYTES]
+        return bytes(contents)
 
     def delete_file(self, name):
         directory = self._read_directory()

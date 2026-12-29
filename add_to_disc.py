@@ -1,20 +1,10 @@
 """ Adds SpecDrum MX's song, kit and drum files to an Amstrad CPC disc image, for AmDrum MX """
-import glob
 import os
 import sys
 from argparse import ArgumentParser
 from pathlib import Path
 
 from lib import cpc_disc, mx_files
-
-
-def expand_patterns(paths):
-    """The paths, with any that Windows left as a pattern (*.MXS) expanded."""
-    expanded = []
-    for path in paths:
-        matches = [] if os.path.exists(path) else sorted(glob.glob(path))
-        expanded += matches or [path]
-    return expanded
 
 
 def disc_file_name(path):
@@ -73,7 +63,7 @@ def main():
             raise ValueError(f"{args.disc} doesn't exist: --create makes it")
         disc = cpc_disc.Disc(cpc_disc.blank_image() if args.create
                              else Path(args.disc).read_bytes())
-        added = add_files(disc, expand_patterns(args.files), args.replace)
+        added = add_files(disc, mx_files.expand_patterns(args.files), args.replace)
         write_image(args.disc, disc.image)
     except (OSError, ValueError) as error:
         sys.exit(f"Error: {error}\nNothing was changed.")

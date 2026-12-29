@@ -3,14 +3,20 @@ import runpy
 import sys
 
 # Command: (module it runs, what it does)
-COMMANDS = {"build-kit": ("build_kit", "Build a kit tape or .MXK from drum recordings"),
+COMMANDS = {"build-kit": ("build_kit", "Build a TZX, CDT or .MXK kit from drum recordings"),
             "process-kit": ("process_kit", "Process drum recordings without making a tape"),
             "process-audio": ("audio_processor", "Process one recording"),
             "make-names": ("make_drum_names", "Make a drum name file"),
             "make-tzx": ("tzx_builder", "Make a tape from raw audio"),
+            "make-image": ("make_image", "Make a TZX or CDT kit tape from raw audio"),
             "check-clips": ("clip_detector", "Check an audio block for clipping"),
-            "extract-songs": ("extract_songs", "Save the songs on a tape as .MXS files"),
+            "extract-songs": ("extract_songs", "Save songs from TZX or CDT as .MXS files"),
+            "extract-tape": ("extract_tape", "Save songs, kits and drums from TZX or CDT"),
+            "write-tape": ("write_tape", "Write MX files to a TZX or CDT"),
+            "split-kit": ("split_kit", "Extract the eight .MXD drums from an .MXK kit"),
             "add-to-disc": ("add_to_disc", "Add songs, kits and drums to an Amstrad disc image"),
+            "list-disc": ("list_disc", "List the MX files on an Amstrad disc image"),
+            "extract-disc": ("extract_disc", "Extract MX files from an Amstrad disc image"),
             "amdrum": ("XORFile", "Convert an audio block for the AmDrum")}
 
 

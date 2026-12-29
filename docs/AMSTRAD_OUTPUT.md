@@ -1,4 +1,4 @@
-# Plan: AmDrum kits as CDT tapes and DSK discs
+# Original AmDrum kits on CDT and DSK
 
 SpecDrum Tools writes SpecDrum kits as TZX tapes. The `amdrum` command only
 scrambles an audio block, and leaves the user to make something loadable out of
@@ -8,9 +8,9 @@ it. This plan adds finished output for the Cheetah AmDrum on the Amstrad CPC:
 - **Extended DSK**, the usual disc image of CPC emulators, and of the floppy
   emulators fitted to real CPCs.
 
-Of this, `add-to-disc` is built: [MX's own files](#mx-songs-and-kits-for-amdrum-mx)
-on a DSK, with the image and AMSDOS header code in `lib/cpc_disc.py`. The
-original AmDrum's kits, and CDT, are not.
+The [interchange commands](../README.md) support AmDrum MX files on both
+media. This document describes what would be needed for kits that load in
+the original AmDrum program.
 
 ## The AmDrum kit
 
@@ -150,18 +150,8 @@ another name, put one kit on each disc.
 
 ## Command line
 
-The format follows the machine, so choose it by the output file's extension:
-
-```
-specdrum-tools build-kit drums -o kit.tzx    # SpecDrum tape, as now
-specdrum-tools build-kit drums -o kit.cdt    # AmDrum tape
-specdrum-tools build-kit drums -o kit.dsk    # AmDrum disc
-```
-
-`make-tzx` takes a name file and an audio block to any of the three. Its name
-no longer fits then: add `make-image` and keep `make-tzx` as another name for
-it. `amdrum` stays for converting a bare audio block; its README section no
-longer needs to tell the user to add headers.
+`build-kit` and `make-image` write AmDrum MX kits when the output extension is
+`.cdt`. Original AmDrum output would need its own choice of target.
 
 ## MX songs and kits for AmDrum MX
 
@@ -172,38 +162,22 @@ adds the AMSDOS header to a `.MXS`, `.MXK` or `.MXD` file, leaving its contents
 as they are, and puts the result on a DSK. `extract-songs` makes `.MXS` files
 from TZX tapes. The same contents could be written to a CDT.
 
-These are MX's own files, so they need none of the original AmDrum's XOR, file
-types or scrambling: an unprotected binary file (type `&02`) does.
+On CDT, `write-tape` writes the MX payloads as CPC firmware binary files and
+`extract-tape` recovers them. On DSK, `extract-disc` removes the AMSDOS header
+and record padding. Both media use unprotected binary files (type `&02`).
 
 ## Code
 
 | File | Holds |
 |---|---|
-| `lib/kit.py` | a kit (eight names, 21504 bytes of audio), read from the name file and audio block |
-| `lib/tzx.py` | TZX blocks, and the SpecDrum tape |
-| `lib/amdrum.py` | the XOR key, and the two files of a kit with their types and addresses |
-| `lib/cpc_tape.py` | CPC tape records, to CDT |
-| `lib/cpc_disc.py` | AMSDOS headers and DSK (built; needs protected files) |
-
-`tzx_builder.py` does its work at module level, and `build_kit.py` runs it by
-changing `sys.argv`. Move that work into functions first, keeping the TZX
-output byte for byte, and call them from both. While there: the clip check
-resets its count inside its loop, so the total it prints covers only the last
-drum combination.
-
-No new dependencies, so the release build is unaffected.
-
-The SpecDrum MX repository has a CPC tape writer for its tests
-(`amDrum/tools/cdt.py`), which writes one binary file at 2000 baud. This
-repository stands alone, so it gets its own writer; that one is a working
-reference for the pulse and CRC details.
+| `lib/mx_files.py` | the MX song, kit and drum layouts |
+| `lib/tzx.py` | the tape container and Spectrum ROM blocks |
+| `lib/cpc_tape.py` | CPC firmware records and binary files on CDT |
+| `lib/cpc_disc.py` | AMSDOS headers and files on DSK |
 
 ## Testing
 
-- **First, pin the present output:** a test that the TZX from a known kit
-  doesn't change while the code moves.
-- **Unit tests:** the CRC; and reading back a CDT and a DSK to get the same
-  files. Rebuilding the original kit from its decoded names and audio should
+- **Unit tests:** rebuilding the original kit from its decoded names and audio should
   give the same file bytes and headers as the cassette. That test needs the
   cassette image, which is not ours to publish, so it skips when the image is
   absent.
@@ -211,13 +185,6 @@ reference for the pulse and CRC details.
   program, and check that the drum names appear and the drums play. This is the
   test that counts.
 - **On a real CPC**, when one is available.
-
-## Order of work
-
-1. Test the present TZX output, then move the tape code into `lib/`.
-2. CDT, and load it in the AmDrum program.
-3. DSK, and load it.
-4. README.
 
 ## Open questions
 

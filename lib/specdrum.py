@@ -118,3 +118,13 @@ def detect_clips(list1, list2, list3, name1, name2, name3):
     if clip_count == 0:
         print("{}No clips found when summing {}, {} and {}{}".format(Fore.GREEN, name1.strip(), name2.strip(), name3.strip(), Style.RESET_ALL))
     return clip_count
+
+
+def check_kit_clips(drums):
+    """Check mixes of (samples, name) pairs, supplied in drum number order."""
+    clip_count = 0
+    kick, kick_name = drums[0]
+    for middle, middle_name in drums[1:4]:
+        for last, last_name in drums[4:]:
+            clip_count += detect_clips(kick, middle, last, kick_name, middle_name, last_name)
+    print(f"{clip_count} clips found")
