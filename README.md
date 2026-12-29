@@ -1,17 +1,23 @@
 # SpecDrum Tools
-Tools for making custom kits for the Cheetah SpecDrum.
+Tools for making custom kits and moving songs, kits and drums between
+SpecDrum and AmDrum MX.
 
-**To turn eight recordings into a tape file, use `build-kit`.** It does the whole job. The other commands each do one part of it, or a separate task.
+**To turn eight recordings into a kit, use `build-kit`.** It does the whole job. The other commands each do one part of it, or a separate task.
 
 | I want to... | Command | Processes audio? | What you get |
 |---|---|---|---|
-| Make a tape from recordings | [`build-kit`](#make-a-kit) | yes | a `.tzx` |
+| Make a kit from recordings | [`build-kit`](#make-a-kit) | yes | a `.tzx`, `.cdt` or `.MXK` |
 | Process recordings without making a tape | [`process-kit`](#process-without-making-a-tape) | yes, the same as `build-kit` | the audio block and the processed drums |
 | Process a single recording | [`process-audio`](#process-one-recording) | yes | one processed sample |
 | Make a name file from processed samples | [`make-names`](#make-a-name-file) | no | `names.txt` |
-| Make a tape from a name file and an audio block | [`make-tzx`](#make-a-tape-from-raw-audio) | no | a `.tzx` |
+| Make a tape from a name file and an audio block | [`make-image`](#make-a-tape-from-raw-audio) | no | a `.tzx` or `.cdt` |
 | Check an audio block for clipping | [`check-clips`](#check-for-clipping) | no | a report |
 | Convert an audio block for the AmDrum | [`amdrum`](#convert-for-the-amdrum) | no | a converted audio block |
+| Get files off a tape | [`extract-tape`](#get-files-off-a-tape), [`extract-songs`](#get-songs-off-a-tape) | no | loose MX files |
+| Put files on a tape | [`write-tape`](#put-files-on-a-tape) | no | a `.tzx` or `.cdt` |
+| Get the eight drums out of a kit | [`split-kit`](#split-a-kit) | no | eight `.MXD` files |
+| Put files on an Amstrad disc | [`add-to-disc`](#put-files-on-an-amstrad-disc) | no | a `.dsk` |
+| List or recover files from a disc | [`list-disc`, `extract-disc`](#get-files-off-an-amstrad-disc) | no | names or loose MX files |
 
 Processed audio is headerless 8-bit signed mono, in files ending `.raw`.
 
@@ -49,10 +55,16 @@ This page writes commands as `specdrum-tools <command>`. What you type depends o
 The drum names on the tape come from the file names: `Kick_01.wav` becomes `KICK`.
 
 ```
- specdrum-tools build-kit [input_dir] [-o OUTPUT_FILE] [--trim DRUM=DB] [processing options]
+ specdrum-tools build-kit [input_dir] [-o OUTPUT_FILE] [--mxk] [--trim DRUM=DB] [processing options]
 ```
 
 A folder holds one kit, and takes its name from the folder. The only output is the tape, `output_samples/<folder name>/<folder name>.tzx` unless `-o` says otherwise. For the `.raw` files, use `process-kit`. A drum with no recording is silent. See [drum trim](#drum-trim) and [processing options](#processing-options).
+
+Choose `-o kit.cdt` for an AmDrum MX tape or `-o kit.MXK` for a loose kit.
+`--mxk` also selects loose kit output, using
+`output_samples/<folder name>/<folder name>.MXK` by default. Copy a loose
+kit to a Spectrum SD card or use [`add-to-disc`](#put-files-on-an-amstrad-disc)
+to put it on an Amstrad disc.
 
 ## Process without making a tape
 
@@ -128,10 +140,11 @@ Reads the file names of processed samples: `Kick_01.raw` names drum 1 `KICK`. Na
 For an audio block made some other way, such as in an audio editor. `build-kit` runs this for you.
 
 ```
- specdrum-tools make-tzx name_file audio_file [-o OUTPUT_FILE]
+ specdrum-tools make-image name_file audio_file [-o OUTPUT_FILE] [--replace]
 ```
 
-The output is `kit.tzx` in the working directory by default.
+The output is `kit.tzx` in the working directory by default. Use `-o kit.cdt`
+for AmDrum MX. `make-tzx` remains available for Spectrum TZX output.
 
 - **Name file:** a text file with one line for each drum name. Names are capitalised and padded to the correct length, and non-alphanumeric characters are removed.
 - **Audio file:** exactly 21504 samples, 8-bit signed, with no header.
@@ -151,6 +164,85 @@ The SpecDrum software mixes drums by adding their samples, so drums that are too
 ```
 
 The AmDrum software XORs its audio with a text string. This applies that to a SpecDrum audio block. To import the result, add AMSDOS headers to both the header block and the audio block.
+
+## Get songs off a tape
+
+```
+ specdrum-tools extract-songs tape.tzx [more.tzx or .cdt ...] [-o OUTPUT_DIR] [--replace]
+```
+
+Saves all songs from TZX and CDT tapes as `.MXS` files, including songs in a dump.
+TZX tapes can be from SpecDrum MX or the original SpecDrum program.
+
+- A TZX tape's only extracted song is named after the tape. When extracting multiple songs from TZX, the tool uses the songs' internal names. CDT uses the tape filenames for individual songs and the internal song names for a dump within one file.
+- A song that is on the tape twice is saved once.
+- A damaged song is reported and not saved.
+- Files already there are kept, unless you use `--replace`.
+
+## Get files off a tape
+
+```
+ specdrum-tools extract-tape tape.tzx [more.tzx or .cdt ...] [-o OUTPUT_DIR] [--replace]
+```
+
+Saves songs, kits and drums as `.MXS`, `.MXK` and `.MXD`. Names are shortened to
+eight letters, digits and hyphens for Amstrad discs. CDT support targets AmDrum MX.
+
+## Put files on a tape
+
+```
+ specdrum-tools write-tape tape.cdt SONG.MXS KIT.MXK DRUM.MXD [--replace]
+```
+
+Use a `.tzx` output for Spectrum tape or a `.cdt` output for AmDrum MX tape.
+A Spectrum tape drum needs a voice group. By default, the tool uses the
+group of voice 1 for 2,048-sample drums and voice 2 for 3,072-sample drums.
+Use `--voice DRUM.MXD=5` to choose a different slot's group. Repeat the option
+for each drum that needs a specific group. On CDT, the drum's sample length
+determines which voices can load it.
+
+## Split a kit
+
+```
+ specdrum-tools split-kit KIT.MXK [-o OUTPUT_DIR] [--replace]
+```
+
+Writes eight `.MXD` files with the original drum names and samples. Each
+filename starts with its slot number, so drums with the same name get
+distinct filenames.
+
+## Put files on an Amstrad disc
+
+```
+ specdrum-tools add-to-disc disc.dsk SONG.MXS [more files ...] [--create] [--replace]
+```
+
+Adds `.MXS` songs, `.MXK` kits and `.MXD` drums to a disc image for AmDrum MX, each with the AMSDOS header it needs. To go from a tape to a new disc:
+
+```
+ specdrum-tools extract-songs jungle.tzx
+ specdrum-tools add-to-disc songs.dsk JUNGLE.MXS --create
+```
+
+- `--create` makes a blank disc image first. Without it, the image must exist.
+- `--replace` replaces files of the same name on the disc. Without it, they stop the command.
+- If any file can't be added, the disc image isn't changed.
+- The image can be a standard or extended DSK in AMSDOS's DATA or SYSTEM format. On a two-sided image, files go on the first side.
+- AmDrum MX loads songs of up to 2048 bytes. Longer ones are added with a warning.
+
+Eject the disc image from your emulator before adding to it.
+
+## Get files off an Amstrad disc
+
+```
+ specdrum-tools list-disc disc.dsk
+ specdrum-tools extract-disc disc.dsk [SONG.MXS ...] [-o OUTPUT_DIR] [--replace]
+```
+
+`list-disc` lists the MX files on the first side in AMSDOS user 0.
+`extract-disc` saves all of them by default, or just the names you specify.
+It removes the AMSDOS header and record padding, so the recovered files
+can go directly onto a Spectrum SD card or into `write-tape`.
 
 ## Build the program
 
