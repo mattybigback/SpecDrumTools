@@ -16,6 +16,7 @@ SpecDrum and AmDrum MX.
 | Get files off a tape | [`extract-tape`](#get-files-off-a-tape), [`extract-songs`](#get-songs-off-a-tape) | no | loose MX files |
 | Put files on a tape | [`write-tape`](#put-files-on-a-tape) | no | a `.tzx` or `.cdt` |
 | Get the eight drums out of a kit | [`split-kit`](#split-a-kit) | no | eight `.MXD` files |
+| Clock other equipment from a song | [`sync-wav`](#make-a-sync-track) | no | a `.wav` of sync pulses |
 | Put files on an Amstrad disc | [`add-to-disc`](#put-files-on-an-amstrad-disc) | no | a `.dsk` |
 | List or recover files from a disc | [`list-disc`, `extract-disc`](#get-files-off-an-amstrad-disc) | no | names or loose MX files |
 
@@ -243,6 +244,31 @@ Eject the disc image from your emulator before adding to it.
 `extract-disc` saves all of them by default, or just the names you specify.
 It removes the AMSDOS header and record padding, so the recovered files
 can go directly onto a Spectrum SD card or into `write-tape`.
+
+## Make a sync track
+
+```
+ specdrum-tools sync-wav SONG.MXS [--tempo BPM] [--128k] [--song NAME] [-o OUTPUT_FILE] [--replace]
+```
+
+Writes the pulses SpecDrum MX sends on MIC with SYNCRO off, to play into the
+EAR socket of a machine with SYNCRO on. There is one pulse for each division,
+once through the song list. The WAV is 44.1 kHz, 16-bit mono, with positive
+pulses 0.79 ms long. The first pulse is at the start of the file, and the file
+ends when the song's last division does.
+
+- The input is a `.MXS` song, or a `.tzx` or `.cdt` tape. If the tape has
+  several songs, choose one with `--song` and its name or number. Run without
+  `--song` to see the list.
+- `--tempo` replaces the song's tempo with a whole number from 1 to 999 BPM.
+  As in MX, the tempo actually played is a little different from the number.
+- `--128k` times the pulses as a 128K Spectrum sends them, about 1.3% faster
+  than a 48K.
+- The output is a `.wav` in the current folder, named after the song file or
+  the song, unless `-o` says otherwise.
+
+At very high tempos, in songs with many divisions per beat, the tool warns
+that SpecDrum MX can't follow every pulse.
 
 ## Build the program
 

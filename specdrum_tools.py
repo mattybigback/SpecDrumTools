@@ -13,6 +13,7 @@ COMMANDS = {"build-kit": ("build_kit", "Build a TZX, CDT or .MXK kit from drum r
             "extract-songs": ("extract_songs", "Save songs from TZX or CDT as .MXS files"),
             "extract-tape": ("extract_tape", "Save songs, kits and drums from TZX or CDT"),
             "write-tape": ("write_tape", "Write MX files to a TZX or CDT"),
+            "sync-wav": ("sync_wav", "Write a song's SYNCRO pulses to a WAV file"),
             "split-kit": ("split_kit", "Extract the eight .MXD drums from an .MXK kit"),
             "add-to-disc": ("add_to_disc", "Add songs, kits and drums to an Amstrad disc image"),
             "list-disc": ("list_disc", "List the MX files on an Amstrad disc image"),
